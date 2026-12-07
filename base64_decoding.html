@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Base64 디코딩 테스트</title>
+</head>
+<body>
+    <h1>Base64 디코딩 테스트</h1>
+
+    <textarea id="base64Input"
+        placeholder="Base64 문자열을 입력하세요"></textarea>
+
+    <br><br>
+
+    <button onclick="decodeBase64()">디코딩하기</button>
+
+    <p id="result"></p>
+
+    <script>
+        function decodeBase64() {
+            // 입력한 Base64 문자열 가져오기
+            const base64 = document.getElementById("base64Input").value;
+
+            // Base64 디코딩
+            const decoded = atob(base64);
+
+            // 결과 출력
+            document.getElementById("result").textContent = decoded;
+        }
+    </script>
+</body>
+</html>

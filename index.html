@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이미지 Base64 변환기</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f8f8f8;
+            color: #333;
+        }
+
+        h1 {
+            font-size: 24px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        input {
+            margin: 20px 0;
+        }
+
+        img {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 15px 0;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            box-sizing: border-box;
+            margin-top: 10px;
+            padding: 10px;
+            resize: vertical;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin: 10px 5px 0 0;
+            border: none;
+            border-radius: 6px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+        }
+
+        #result {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>이미지 Base64 변환기</h1>
+    <p>이미지 파일을 선택하면 Base64 문자열로 변환합니다.</p>
+
+    <!-- 이미지 파일 선택 -->
+    <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp"">
+
+    <label>
+        <input type="checkbox" id="removeMetadata" checked>
+        EXIF 등 이미지 메타데이터 제거하기
+    </label>
+
+    <!-- 이미지 미리보기 -->
+    <div>
+        <img id="preview" alt="이미지 미리보기">
+    </div>
+
+    <!-- 변환 결과 -->
+    <div id="result">
+
+        <p id="imageInfo"></p>
+
+        <h3>Base64 변환 결과</h3>
+
+        <textarea id="base64Result" readonly></textarea>
+
+        <br>
+
+        <button onclick="copyBase64()">문자열 복사</button>
+        <button onclick="downloadBase64()">TXT 파일 다운로드</button>
+
+    </div>
+
+</div>
+
+<script>
+
+    // 이미지 파일 선택 이벤트
+    document.getElementById("imageInput").addEventListener("change", function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) {
+            return;
+        }
+
+        // 이미지 파일인지 확인
+        const supportedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!supportedTypes.includes(file.type)) {
+            alert("JPG, PNG, WEBP 파일만 선택할 수 있습니다.");
+            return;
+        }
+
+        const removeMetadata =
+            document.getElementById("removeMetadata").checked;
+
+        if (removeMetadata) {
+            // 메타데이터 제거 후 Base64 변환
+            removeImageMetadata(file).then(blob => {
+                convertToBase64(blob, file);
+            }).catch(error => {
+                alert("이미지 변환에 실패했습니다.");
+            });
+        } else {
+            // 원본 그대로 Base64 변환
+            convertToBase64(file, file);
+        }
+
+    });
+
+
+    // Base64 문자열 복사
+    function copyBase64() {
+
+        const textarea = document.getElementById("base64Result");
+
+        textarea.select();
+
+        navigator.clipboard.writeText(textarea.value);
+
+        alert("Base64 문자열이 복사되었습니다.");
+    }
+
+
+    // Base64 문자열 TXT 파일로 저장
+    function downloadBase64() {
+
+        const base64 = document.getElementById("base64Result").value;
+
+        const blob = new Blob([base64], { type: "text/plain" });
+
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "image_base64.txt";
+        a.click();
+
+        URL.revokeObjectURL(url);
+    }
+
+    // 메타데이터 제거
+    function removeImageMetadata(file) {
+        return new Promise((resolve, reject) => {
+            const imageUrl = URL.createObjectURL(file);
+            const image = new Image();
+
+            image.onload = function() {
+                const canvas = document.createElement("canvas");
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(image, 0, 0);
+
+                canvas.toBlob(blob => {
+                    URL.revokeObjectURL(imageUrl);
+                    if (blob) resolve(blob);
+                    else reject(new Error("변환 실패"));
+                }, file.type, 0.92);
+            };
+
+            image.onerror = function() {
+                URL.revokeObjectURL(imageUrl);
+                reject(new Error("이미지 로딩 실패"));
+            };
+            image.src = imageUrl;
+        });
+    }
+
+    // Base64 변환
+    function convertToBase64(blob, originalFile) {
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const base64 = e.target.result;
+
+            document.getElementById("preview").src = base64;
+            document.getElementById("base64Result").value = base64;
+
+            document.getElementById("imageInfo").textContent =
+                "파일명: " + originalFile.name +
+                " / 파일 크기: " +
+                (blob.size / 1024).toFixed(2) + " KB";
+
+            document.getElementById("result").style.display = "block";
+        };
+
+        reader.readAsDataURL(blob);
+    }
+
+</script>
+
+</body>
+</html>
